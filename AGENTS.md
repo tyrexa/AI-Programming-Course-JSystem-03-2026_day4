@@ -23,6 +23,7 @@ Backend tests use Spring Boot Test with Maven Surefire. Add tests under `backend
 ## Definition of Done
 Before an agent marks any task fragment as complete, it must verify the changed area in small, granular steps. For each such step:
 
+- for every new feature, use TDD: start from tests based on the specification if they do not already exist, and only then implement the feature, regardless of whether the work is in `backend` or `frontend`,
 - linting passes with no errors,
 - the affected application part builds and starts correctly (`backend`, `frontend`, or both, depending on the change),
 - all relevant tests pass,
