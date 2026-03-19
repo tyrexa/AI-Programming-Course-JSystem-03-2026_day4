@@ -20,6 +20,17 @@ Follow the existing style in each module. Java uses Java 21, 4-space indentation
 ## Testing Guidelines
 Backend tests use Spring Boot Test with Maven Surefire. Add tests under `backend/src/test/java` and name them `*Tests.java`. The frontend currently relies on linting and build validation; at minimum run `npm run lint` and `npm run build` before opening a PR. When adding non-trivial frontend logic, add a focused test setup in the same area rather than expanding unrelated files.
 
+## Definition of Done
+Before an agent marks any task fragment as complete, it must verify the changed area in small, granular steps. For each such step:
+
+- linting passes with no errors,
+- the affected application part builds and starts correctly (`backend`, `frontend`, or both, depending on the change),
+- all relevant tests pass,
+- there are no remaining errors, warnings, or similar issues,
+- only after meeting those criteria may the agent create a commit and treat that step as finished.
+
+Prefer small, traceable commits so every step leaves the application in a working state and the Git history is easy to review and revert.
+
 ## Commit & Pull Request Guidelines
 Recent history uses short, imperative commit subjects such as `Fix local setup and start scripts` and `Use community AG-UI SDK in backend`. Keep commits scoped to one change and commit often. PRs should include a short summary, linked issue or exercise if applicable, verification steps, and screenshots for UI changes. Note any `.env`, Docker, or submodule steps reviewers must repeat.
 
