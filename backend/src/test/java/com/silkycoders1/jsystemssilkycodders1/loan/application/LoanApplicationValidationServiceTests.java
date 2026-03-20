@@ -27,6 +27,7 @@ class LoanApplicationValidationServiceTests {
 				null,
 				null,
 				null,
+				null,
 				null);
 
 		var result = service.validate(request);
