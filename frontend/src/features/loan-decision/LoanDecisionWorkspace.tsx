@@ -1,5 +1,7 @@
 "use client";
 
+import { useCopilotChat } from "@copilotkit/react-core";
+import { MessageRole, TextMessage } from "@copilotkit/runtime-client-gql";
 import React, { FormEvent, useMemo, useState } from "react";
 
 type IdentifierType = "PESEL" | "VAT_ID";
@@ -11,7 +13,6 @@ type IntentResponse = {
   intentLabel: string;
   intentConfidence: number;
   showLoanForm: boolean;
-  assistantMessage: string;
 };
 
 type PrefillResponse = {
@@ -82,14 +83,40 @@ const initialFormState: FormState = {
 
 const backendBaseUrl = process.env.NEXT_PUBLIC_BACKEND_BASE_URL ?? "http://127.0.0.1:8080";
 
+function isUserMessage(message: unknown): boolean {
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    "role" in message &&
+    (message as { role?: unknown }).role === "user"
+  );
+}
+
+function getMessageContent(message: unknown): string {
+  if (typeof message !== "object" || message === null || !("content" in message)) {
+    return "";
+  }
+
+  const rawContent = (message as { content?: unknown }).content;
+
+  if (typeof rawContent === "string") {
+    return rawContent;
+  }
+
+  if (
+    typeof rawContent === "object" &&
+    rawContent !== null &&
+    "text" in rawContent &&
+    typeof (rawContent as { text?: unknown }).text === "string"
+  ) {
+    return (rawContent as { text: string }).text;
+  }
+
+  return "";
+}
+
 export function LoanDecisionWorkspace() {
   const [conversationInput, setConversationInput] = useState("");
-  const [messages, setMessages] = useState<Array<{ role: "employee" | "assistant"; content: string }>>([
-    {
-      role: "assistant",
-      content: "Describe the customer conversation. I will detect whether this is a loan application and open the intake flow when needed."
-    }
-  ]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [showLoanForm, setShowLoanForm] = useState(false);
   const [formState, setFormState] = useState<FormState>(initialFormState);
@@ -100,6 +127,11 @@ export function LoanDecisionWorkspace() {
   const [overrideReason, setOverrideReason] = useState("");
   const [employeeActionMessage, setEmployeeActionMessage] = useState("");
   const [loading, setLoading] = useState<null | "intent" | "prefill" | "submit" | "action">(null);
+  const {
+    visibleMessages = [],
+    appendMessage,
+    isLoading: isCopilotLoading = false
+  } = useCopilotChat();
 
   const scoreTone = useMemo(() => {
     if (!recommendation) return "neutral";
@@ -115,7 +147,12 @@ export function LoanDecisionWorkspace() {
     setValidationErrors({});
     setEmployeeActionMessage("");
     setRecommendation(null);
-    setMessages((current) => [...current, { role: "employee", content: conversationInput }]);
+    void appendMessage(
+      new TextMessage({
+        role: MessageRole.User,
+        content: conversationInput
+      })
+    );
 
     const response = await fetch(`${backendBaseUrl}/api/loan/intents`, {
       method: "POST",
@@ -130,7 +167,6 @@ export function LoanDecisionWorkspace() {
     const payload = (await response.json()) as IntentResponse;
     setSessionId(payload.sessionId);
     setShowLoanForm(payload.showLoanForm);
-    setMessages((current) => [...current, { role: "assistant", content: payload.assistantMessage }]);
     setConversationInput("");
     setLoading(null);
   }
@@ -256,6 +292,19 @@ export function LoanDecisionWorkspace() {
     return prefilledFields.includes(field) ? "field-control field-prefilled" : "field-control";
   }
 
+  const chatMessages = visibleMessages
+    .map((message) => {
+      const role = isUserMessage(message) ? "employee" : "assistant";
+      const content = getMessageContent(message);
+
+      return {
+        id: String(message?.id ?? `${role}-${content}`),
+        role,
+        content
+      };
+    })
+    .filter((message) => message.content.trim().length > 0);
+
   return (
     <main className="workspace-shell">
       <header className="workspace-header">
@@ -280,12 +329,23 @@ export function LoanDecisionWorkspace() {
           </div>
 
           <div className="chat-log" data-testid="chat-log">
-            {messages.map((message, index) => (
-              <article key={`${message.role}-${index}`} className={`chat-bubble chat-bubble-${message.role}`}>
+            {chatMessages.length === 0 ? (
+              <article className="chat-bubble chat-bubble-assistant">
+                <span className="chat-role">Assistant</span>
+                <p>Describe the customer conversation. I will detect whether this is a loan application and open the intake flow when needed.</p>
+              </article>
+            ) : null}
+
+            {chatMessages.map((message) => (
+              <article key={message.id} className={`chat-bubble chat-bubble-${message.role}`}>
                 <span className="chat-role">{message.role === "assistant" ? "Assistant" : "Employee"}</span>
                 <p>{message.content}</p>
               </article>
             ))}
+
+            {isCopilotLoading ? (
+              <p className="chat-streaming-status">Agent is streaming a response...</p>
+            ) : null}
           </div>
 
           <label className="field">

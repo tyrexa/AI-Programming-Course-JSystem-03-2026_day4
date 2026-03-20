@@ -1,16 +1,38 @@
 "use client";
 
 import React from "react";
+import { MessageRole, TextMessage } from "@copilotkit/runtime-client-gql";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LoanDecisionWorkspace } from "./LoanDecisionWorkspace";
 
 const fetchMock = vi.fn();
+const appendMessageMock = vi.fn();
+const runChatCompletionMock = vi.fn();
+const mockUseCopilotChat = vi.fn();
+
+vi.mock("@copilotkit/react-core", () => ({
+  useCopilotChat: () => mockUseCopilotChat()
+}));
 
 describe("LoanDecisionWorkspace", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
+    appendMessageMock.mockReset();
+    runChatCompletionMock.mockReset();
+    mockUseCopilotChat.mockReturnValue({
+      visibleMessages: [
+        {
+          id: "message-1",
+          role: "assistant",
+          content: "Streamed Copilot greeting"
+        }
+      ],
+      appendMessage: appendMessageMock,
+      isLoading: false,
+      runChatCompletion: runChatCompletionMock
+    });
   });
 
   afterEach(() => {
@@ -26,8 +48,7 @@ describe("LoanDecisionWorkspace", () => {
             sessionId: "session-1",
             intentLabel: "LOAN_APPLICATION",
             intentConfidence: 0.94,
-            showLoanForm: true,
-            assistantMessage: "I can help start the loan application."
+            showLoanForm: true
           })
         )
       )
@@ -46,11 +67,16 @@ describe("LoanDecisionWorkspace", () => {
       );
 
     render(<LoanDecisionWorkspace />);
+    expect(screen.getByText("Streamed Copilot greeting")).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText(/customer conversation/i), "I need a personal loan");
     await userEvent.click(screen.getByRole("button", { name: /analyse intent/i }));
 
     expect(await screen.findByRole("heading", { name: /loan application/i })).toBeInTheDocument();
+    expect(appendMessageMock).toHaveBeenCalledTimes(1);
+    const appendedMessage = appendMessageMock.mock.calls[0]?.[0] as TextMessage;
+    expect(appendedMessage.role).toBe(MessageRole.User);
+    expect(appendedMessage.content).toBe("I need a personal loan");
 
     await userEvent.selectOptions(screen.getByLabelText(/identifier type/i), "PESEL");
     await userEvent.type(screen.getByLabelText(/identifier value/i), "90010112345");
@@ -68,8 +94,7 @@ describe("LoanDecisionWorkspace", () => {
             sessionId: "session-2",
             intentLabel: "LOAN_APPLICATION",
             intentConfidence: 0.91,
-            showLoanForm: true,
-            assistantMessage: "Let's gather the application details."
+            showLoanForm: true
           })
         )
       )
@@ -117,4 +142,17 @@ describe("LoanDecisionWorkspace", () => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
   }, 15000);
+
+  it("renders streamed copilot loading state in the workspace panel", () => {
+    mockUseCopilotChat.mockReturnValue({
+      visibleMessages: [],
+      appendMessage: appendMessageMock,
+      isLoading: true,
+      runChatCompletion: runChatCompletionMock
+    });
+
+    render(<LoanDecisionWorkspace />);
+
+    expect(screen.getByText(/agent is streaming a response/i)).toBeInTheDocument();
+  });
 });
