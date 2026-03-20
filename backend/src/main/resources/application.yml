@@ -3,6 +3,13 @@ spring:
     name: loan-copilot-backend
   config:
     import: optional:file:../.env[.properties]
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/${POSTGRES_DB:app_dev}}
+    username: ${POSTGRES_USER:app}
+    password: ${POSTGRES_PASSWORD:app_password}
+  sql:
+    init:
+      mode: never
 
 server:
   port: 8080

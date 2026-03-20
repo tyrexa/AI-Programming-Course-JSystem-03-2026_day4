@@ -36,7 +36,7 @@ public class ApplicationConfig {
     @Bean
     public ChatModel chatModel(OpenRouterProperties properties) {
         if (!StringUtils.hasText(properties.getApiKey())) {
-            throw new IllegalStateException("OPENROUTER_API_KEY or OPENAI_API_KEY must be set");
+            return new FallbackChatModel();
         }
 
         var normalizedBaseUrl = normalizeOpenAiCompatibleBaseUrl(properties.getBaseUrl());
