@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param()
+param(
+    [switch]$ResetData
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -97,5 +99,6 @@ PY
 }
 
 Write-Info "Running PostgreSQL setup inside WSL Ubuntu."
-$command = "cd '$wslRepoRoot' && bash './scripts/setup-postgres.sh'"
+$scriptArgs = if ($ResetData) { " --reset-data" } else { "" }
+$command = "cd '$wslRepoRoot' && bash './scripts/setup-postgres.sh'$scriptArgs"
 wsl.exe -d Ubuntu -u root -- bash -lc $command

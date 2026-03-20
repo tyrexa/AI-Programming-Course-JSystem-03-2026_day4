@@ -8,6 +8,7 @@ ENV_EXAMPLE="$REPO_ROOT/.env.example"
 SEED_FILE="/docker-entrypoint-initdb.d/01-clients.sql"
 DOCKER_STARTED_BY_SCRIPT=0
 COMPOSE_CMD=""
+RESET_DATA=0
 
 log() {
   printf '[setup-postgres] %s\n' "$1"
@@ -16,6 +17,20 @@ log() {
 fail() {
   printf '[setup-postgres] ERROR: %s\n' "$1" >&2
   exit 1
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --reset-data)
+        RESET_DATA=1
+        ;;
+      *)
+        fail "Unknown argument: $1"
+        ;;
+    esac
+    shift
+  done
 }
 
 is_wsl() {
@@ -267,6 +282,53 @@ wait_for_postgres() {
   fail "PostgreSQL container did not become healthy in time."
 }
 
+check_app_connection() {
+  run_compose -f "$REPO_ROOT/compose.yaml" exec -T postgres \
+    psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT 1"
+}
+
+reset_postgres_data() {
+  log "Resetting local PostgreSQL container and volume."
+  run_compose -f "$REPO_ROOT/compose.yaml" down -v
+}
+
+ensure_expected_database_state() {
+  local output
+  if output="$(check_app_connection 2>&1)"; then
+    return
+  fi
+
+  if printf '%s' "$output" | grep -Fq "role \"$POSTGRES_USER\" does not exist"; then
+    if [ "$RESET_DATA" -eq 1 ]; then
+      log "Existing PostgreSQL volume was initialized with a different role. Recreating it because --reset-data was requested."
+      reset_postgres_data
+      log "Starting PostgreSQL container with a clean volume."
+      run_compose -f "$REPO_ROOT/compose.yaml" up -d postgres
+      wait_for_postgres
+      check_app_connection >/dev/null
+      return
+    fi
+
+    fail "Existing local PostgreSQL volume was initialized with different credentials than .env. Re-run with reset: powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\setup-postgres.ps1 -ResetData"
+  fi
+
+  if printf '%s' "$output" | grep -Fq "database \"$POSTGRES_DB\" does not exist"; then
+    if [ "$RESET_DATA" -eq 1 ]; then
+      log "Existing PostgreSQL volume was initialized with a different database. Recreating it because --reset-data was requested."
+      reset_postgres_data
+      log "Starting PostgreSQL container with a clean volume."
+      run_compose -f "$REPO_ROOT/compose.yaml" up -d postgres
+      wait_for_postgres
+      check_app_connection >/dev/null
+      return
+    fi
+
+    fail "Existing local PostgreSQL volume was initialized with a different database than .env. Re-run with reset: powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\setup-postgres.ps1 -ResetData"
+  fi
+
+  fail "Could not connect to PostgreSQL using .env credentials. Details: $output"
+}
+
 apply_seed() {
   run_compose -f "$REPO_ROOT/compose.yaml" exec -T postgres \
     psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f "$SEED_FILE" >/dev/null
@@ -278,6 +340,7 @@ verify_db() {
 }
 
 main() {
+  parse_args "$@"
   cd "$REPO_ROOT"
 
   ensure_env_file
@@ -289,6 +352,7 @@ main() {
   log "Starting PostgreSQL container."
   run_compose -f "$REPO_ROOT/compose.yaml" up -d postgres
   wait_for_postgres
+  ensure_expected_database_state
 
   log "Applying idempotent seed."
   apply_seed
