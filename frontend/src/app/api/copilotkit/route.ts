@@ -16,7 +16,7 @@ const runtime = new CopilotRuntime({
         locale: "pl-PL",
         workflow: "loan-copilot-template"
       }
-    })
+    }) as never
   }
 });
 
