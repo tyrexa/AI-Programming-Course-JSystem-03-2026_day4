@@ -52,7 +52,8 @@ export function ChatWithApproval() {
 
   return (
     <CopilotSidebar
-      className="h-full"
+      className="copilot-sidebar-shell"
+      defaultOpen
       instructions="You are the template assistant for a loan copilot application. Keep answers short and actionable."
       labels={{
         title: "Loan Copilot",

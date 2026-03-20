@@ -50,6 +50,58 @@ select {
   padding: 32px;
 }
 
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: stretch;
+}
+
+.home-chat-panel {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-height: 100vh;
+  padding: 32px 32px 32px 0;
+}
+
+.home-chat-header {
+  margin-bottom: 16px;
+  border-radius: 6px 6px 0 0;
+  background: var(--nbp-color-brand-navy);
+  color: white;
+  padding: 20px 20px 16px;
+}
+
+.home-chat-header h2 {
+  margin: 6px 0 8px;
+  font-family: var(--font-display);
+  font-size: 25px;
+}
+
+.home-chat-header p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.5;
+}
+
+.home-chat-kicker {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.home-chat-body {
+  min-height: calc(100vh - 180px);
+  overflow: hidden;
+  border: 1px solid var(--nbp-color-border-soft);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: var(--nbp-shadow-soft);
+}
+
+.copilot-sidebar-shell {
+  height: 100%;
+}
+
 .workspace-header {
   display: flex;
   align-items: flex-end;
@@ -356,6 +408,20 @@ select {
 }
 
 @media (max-width: 1240px) {
+  .home-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .home-chat-panel {
+    position: static;
+    min-height: auto;
+    padding: 0 16px 32px;
+  }
+
+  .home-chat-body {
+    min-height: 640px;
+  }
+
   .workspace-grid {
     grid-template-columns: 1fr;
   }

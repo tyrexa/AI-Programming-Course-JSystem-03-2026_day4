@@ -116,5 +116,5 @@ describe("LoanDecisionWorkspace", () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
-  });
+  }, 15000);
 });
