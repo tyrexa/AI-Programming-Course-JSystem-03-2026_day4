@@ -3,3 +3,4 @@ url = "https://mcp.context7.com/mcp"
 env_http_headers = { "CONTEXT7_API_KEY" = "CONTEXT7_API_KEY" }
 startup_timeout_sec = 20
 tool_timeout_sec = 60
+
