@@ -5,6 +5,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    css: true
+    css: true,
+    exclude: ["src/e2e/**", "node_modules/**", ".next/**"]
   }
 });

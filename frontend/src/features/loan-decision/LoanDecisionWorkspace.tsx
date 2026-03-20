@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import React, { FormEvent, useMemo, useState } from "react";
 
 type IdentifierType = "PESEL" | "VAT_ID";
 type RecommendationStatus = "Approve" | "Reject" | "Needs Verification";
